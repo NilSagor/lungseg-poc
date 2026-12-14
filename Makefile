@@ -73,3 +73,31 @@ calibration-figure:
 
 clean:
 	rm -rf outputs checkpoints .pytest_cache .ruff_cache
+
+gate-uncertainty:
+	python scripts/gate_uncertainty.py --config configs/poc.yaml \
+		--ckpt outputs/e0_unet_seed42/best.pt --split train --n 5
+
+gate-refiner:
+	python scripts/gate_refiner.py --config configs/poc.yaml \
+		--refiner-ckpt outputs/e2_diffusion_seed42/best.pt --n 5
+
+gate-c1:
+	python scripts/gate_c1.py --config configs/poc.yaml \
+		--baseline-ckpt outputs/e0_unet_seed42/best.pt \
+		--refiner-ckpt outputs/e2_diffusion_seed42/best.pt --n 5
+
+gate-c2:
+	python scripts/gate_c2.py --config configs/poc.yaml \
+		--baseline-ckpt outputs/e0_unet_seed42/best.pt \
+		--refiner-ckpt outputs/e2_diffusion_seed42/best.pt --n 13
+
+sweep:
+	for s in 42 123 456 789 1010; do \
+		python scripts/run_policy_sweep.py --config configs/poc.yaml \
+			--baseline-ckpt outputs/e0_unet_seed$$s/best.pt \
+			--refiner-ckpt outputs/e2_diffusion_seed$$s/best.pt \
+			--seed $$s --out outputs/policy_sweep_seed$$s; done
+
+tables:
+	python analysis/make_tables.py
